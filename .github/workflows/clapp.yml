@@ -1,0 +1,89 @@
+name: Clapp
+
+# Tests the clapp code, builds GridCraft as a Clatch app (scripts/package.sh), packs the
+# .clapp, smoke-tests the packaged CLI and uploads the package. GitHub-hosted runners only;
+# nothing private, no secrets. Unsigned (the macOS bundle is ad-hoc signed only). Releases
+# are release.yml's job (a `clapp-v*` tag).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: clapp-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows-x64
+            os: windows-latest
+          - name: macos-arm64
+            os: macos-15
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash # scripts/*.sh run under Git Bash on windows-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive # clappkit: public, no token
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: clapp-${{ matrix.name }}
+          cache-on-failure: true
+
+      - name: Manifest agrees with the code
+        run: node scripts/check-manifest.mjs
+
+      - name: Test the clapp code
+        run: cargo test -p gridcraft --locked
+
+      - name: Build to pkg/
+        run: bash scripts/package.sh
+
+      - name: Smoke-test the packaged binary
+        run: sh .github/smoke.sh
+
+      - name: Pack the .clapp
+        id: pack
+        run: |
+          set -eu
+          id=$(node -p 'require("./clatch.json").id')
+          ver=$(node -p 'require("./clatch.json").version')
+          clapp="$id-$ver-${{ matrix.name }}.clapp"
+          # A .clapp is a zip rooted at clatch.json. Git Bash on Windows has no `zip`, but 7z.
+          if command -v zip >/dev/null 2>&1; then
+            ( cd pkg && zip -r -q "../$clapp" . -x '*.DS_Store' )
+          else
+            ( cd pkg && 7z a -tzip -bso0 -bsp0 "../$clapp" . )
+          fi
+          [ -s "$clapp" ] || { echo "::error::the .clapp is empty"; exit 1; }
+          echo "name=$clapp" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: ${{ steps.pack.outputs.name }}
+          path: ${{ steps.pack.outputs.name }}
+          if-no-files-found: error
+          compression-level: 0
