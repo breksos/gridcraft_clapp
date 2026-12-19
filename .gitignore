@@ -12,3 +12,9 @@ plan/
 # clapp: the depot and its package are derived, never committed.
 /pkg/
 *.clapp
+
+# Checked out inside the workspace by the shared nightly workflows (craft-common-actions).
+/.nightly-tools
+/.nightly-input
+/craft-i18n
+__pycache__/
