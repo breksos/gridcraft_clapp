@@ -32,7 +32,7 @@ jobs:
           - name: macos-arm64
             os: macos-15
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 120
+    timeout-minutes: 240
     defaults:
       run:
         shell: bash # scripts/*.sh run under Git Bash on windows-latest
@@ -58,6 +58,12 @@ jobs:
 
       - name: Test the clapp code
         run: cargo test -p gridcraft --locked
+
+      # The tests of the clapp's changes inside the app's own crates.
+      - name: Test the clapp's changes in the app
+        shell: bash
+        run: |
+          cargo test --locked -p gridcraft-ui-egui --lib -- updates_ui
 
       - name: Build to pkg/
         run: bash scripts/package.sh
