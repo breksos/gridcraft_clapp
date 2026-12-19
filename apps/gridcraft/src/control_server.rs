@@ -425,7 +425,12 @@ mod tests {
     #[allow(clippy::disallowed_methods)] // a native-only test of the desktop app
     fn closed_within(c: TcpStream, within: Duration) -> (bool, Duration) {
         let start = Instant::now();
-        c.set_read_timeout(Some(within)).unwrap();
+        match c.set_read_timeout(Some(within)) {
+            Ok(()) => {}
+            // macOS refuses options on a connection the server has closed already (EINVAL): it is closed.
+            Err(e) if cfg!(target_os = "macos") && e.kind() == std::io::ErrorKind::InvalidInput => return (true, start.elapsed()),
+            Err(e) => panic!("set_read_timeout: {e}"),
+        }
         let mut r = BufReader::new(c);
         let mut line = String::new();
         loop {
