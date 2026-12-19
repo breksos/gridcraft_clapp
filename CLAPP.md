@@ -146,8 +146,9 @@ agree. `cargo xtask ci` is upstream's own gate. `pkg/` and `*.clapp` are build o
 committed. Push a `clapp-v*` tag (for example `clapp-v0.1.0`, the manifest's version) and the release workflow publishes one `.clapp` per platform, so
 `clatch install breksos/GridCraft-Clapp` works.
 
-Based on GridCraft's `main` at workspace version 0.15.0 (upstream `ef927e2e`). Updating: merge
-`upstream/main`, keep this fork's workflows, then re-check every command upstream added inside
+Based on GridCraft's `main` at workspace version 0.15.0 (upstream `ef927e2e`). Updating: run
+`scripts/update-upstream.ps1`, which imports a release as one commit (never merge `upstream/main`:
+that brings upstream's history in), then re-check every command upstream added inside
 the namespaces `run` reaches (`rules::NAMESPACES`) against the measurements above; a new
 namespace stays out until someone has read it.
 
