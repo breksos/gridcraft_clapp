@@ -26,9 +26,11 @@ pub const NEVER: &[(&str, &str)] = &[
 
 /// The namespaces `run` reaches: commands that change the open workbook and nothing else.
 pub const NAMESPACES: &[&str] = &[
+    "analysis",
     "arrange",
     "cell",
     "chart",
+    "control",
     "data",
     "document",
     "draw",
@@ -50,6 +52,7 @@ pub const NAMESPACES: &[&str] = &[
     "table",
     "view",
     "window",
+    "wordArt",
 ];
 
 /// Inside those namespaces, what `run` still refuses.
@@ -70,6 +73,18 @@ pub const REFUSED: &[(&str, &str)] = &[
     ("view.statusBar", "the status bar's statistics are the person's preference"),
     ("window.close", "closing a window can throw a workbook's unsaved changes away (`force`): that is the person's call"),
     ("formulas.pasteName", "it types into the cell the person is editing"),
+    (
+        "insert.button",
+        "a button runs a macro or any command when pressed, past these rules; a person places it",
+    ),
+    (
+        "control.assign",
+        "a button runs a macro or any command when pressed, past these rules; a person assigns it",
+    ),
+    (
+        "control.press",
+        "pressing a button runs a macro or any command past these rules, after an approval that is the person's to give",
+    ),
 ];
 
 /// Parameters that name a file on disk. The same commands take the file's contents instead.
@@ -134,6 +149,14 @@ mod tests {
         assert!(run("view.theme", &json!({"mode": "dark"})).is_err());
         assert!(run("brandNew.thing", &json!({})).is_err(), "an unread namespace stays out");
         assert!(run("window.close", &json!({"force": true})).is_err(), "force throws away unsaved work");
+        assert!(run("insert.button", &json!({"command": "file.close"})).is_err(), "a button runs what these rules refuse");
+        assert!(run("control.assign", &json!({"id": 1, "macro": "m"})).is_err());
+        assert!(run("control.press", &json!({"id": 1})).is_err());
+        assert!(run("insert.slider", &json!({"link": "$B$1"})).is_ok(), "a slider only sets a cell");
+        assert!(run("control.setValue", &json!({"id": 1, "value": 3})).is_ok());
+        assert!(run("analysis.addTotal", &json!({})).is_ok());
+        assert!(run("wordArt.set", &json!({})).is_ok());
+        assert!(run("view.showSheetTabs", &json!({"on": false})).is_ok(), "saved with the workbook, like zoom");
         assert!(run("python.set", &json!({"cell": "A1", "code": "1"})).is_err(), "code that runs is the person's call");
         assert!(run("macro.run", &json!({"name": "x"})).is_err());
         assert!(run("link.open", &json!({"url": "https://example.com"})).is_err());

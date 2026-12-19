@@ -98,6 +98,7 @@ Found by driving the running app, not by reading its docs:
 - **`file.close {force: true}` throws one workbook's changes away.** `run` never sends `file.*`,
   `app.*`, `automate.*` (a script runs commands past these rules) or `ui.*`, nor the person's
   preferences (`view.theme`, `view.formulaBar`, the dictionary, protection).
+- **New in 0.20:** form controls. `insert.button`, `control.assign` and `control.press` are refused: a button runs a macro or any command when pressed, which would carry out what the rules above refuse (files, quit, preferences), and a workbook from a file may bring its own buttons. Sliders and spin buttons only set a cell, so `insert.slider`, `insert.spinButton`, `control.format`, `control.setValue` and `control.list` run, as do `analysis.*` (sparklines and totals), `wordArt.*`, `range.move` and `view.showSheetTabs` / `showHorizontalScrollBar` / `showVerticalScrollBar` (saved with the workbook, like zoom). The nightly channel, the sandbox helper and the launch profile are upstream's: the window never selects the nightly channel here, and the sandbox helper is answered before the role is read.
 - **New in 0.15:** `window.close {force}` (a workbook can have several windows) can throw
   unsaved work away, so it is refused; `formulas.pasteName` types into the cell the person is
   editing; `view.expandFormulaBar` and `view.statusBar` are preferences. The new namespaces stay
@@ -121,7 +122,7 @@ carry only these, each marked `clapp:`:
 
 | file | change |
 |---|---|
-| `apps/gridcraft/src/main.rs` | role dispatch and the bootstrap; the clapp hooks (signals, recovery copies) around `logic` and `ui`, as the last field of `App`; settings in `CLATCH_DATA_DIR`; no self-update under Clatch; no `windows_subsystem` (the CLI needs a console) |
+| `apps/gridcraft/src/main.rs` | role dispatch (after upstream's sandbox-helper check, before its launch profile) and the bootstrap; the clapp hooks (signals, recovery copies) around `logic` and `ui`, as the last field of `App`; settings in `CLATCH_DATA_DIR`; no self-update under Clatch; no `windows_subsystem` (the CLI needs a console) |
 | `crates/ui-egui/src/dialogs/about.rs`, `apps/gridcraft/src/native_menu.rs` | the About box and Help menu say "based on GridCraft by the ArtCraft team" and link this repository and upstream's source, not ArtCraft's site and Discord |
 | `README.md`, `NOTICE`, `ATTRIBUTION.md`, `docs/brand/` | the ArtCraft logos removed (their terms keep in `docs/brand/LICENSE-brand.txt`) |
 | `crates/ui-egui/src/updates_ui.rs` | `updates_come_from`: under Clatch GridCraft never checks for, offers or installs an update itself; Help ▸ Check for Updates… says updates come from Clatch |
@@ -143,10 +144,10 @@ CLATCH_STANDALONE=1 cargo run -p gridcraft -- app    # the window, without Clatc
 
 `npm run check` checks that `clatch.json`, the CLI's verbs and help, and the emitted signals
 agree. `cargo xtask ci` is upstream's own gate. `pkg/` and `*.clapp` are build output, never
-committed. Push a `clapp-v*` tag (for example `clapp-v0.1.0`, the manifest's version) and the release workflow publishes one `.clapp` per platform, so
+committed. Push a `clapp-v*` tag (for example `clapp-v0.2.0`, the manifest's version) and the release workflow publishes one `.clapp` per platform, so
 `clatch install breksos/GridCraft-Clapp` works.
 
-Based on GridCraft's `main` at workspace version 0.15.0 (upstream `ef927e2e`). Updating: run
+Based on GridCraft v0.20.0 (upstream `fc9fd456`, recorded in `UPSTREAM`). Updating: run
 `scripts/update-upstream.ps1`, which imports a release as one commit (never merge `upstream/main`:
 that brings upstream's history in), then re-check every command upstream added inside
 the namespaces `run` reaches (`rules::NAMESPACES`) against the measurements above; a new
@@ -156,4 +157,4 @@ namespace stays out until someone has read it.
 
 - **Under a live Clatch.** Verified against a stand-in for the daemon's pipe; `clatch install`,
   `run` and `stop` still to be checked on a running daemon.
-- **Windows** is built by the workflows but not yet run.
+- **Windows** is built and packed by the Clapp workflow on every push to main (GitHub's Windows runner); it has not been run under a live Clatch.
